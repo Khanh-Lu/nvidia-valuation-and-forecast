@@ -29,11 +29,14 @@ This project combines fundamental financial analysis with quantitative forecasti
 ```
 nvidia-valuation-and-forecast/
 ├── NVIDIA_notebook.ipynb               # Main Jupyter notebook — all analysis & visualizations
-├── NVIDIA_Financial_Analysis HTML.html # Interactive HTML dashboard (Chart.js)
-├── NVIDIA _Financial Statements.xlsx  # Source financial data (7 worksheets)
-├── HistoricalPrices NVIDIA Corp.csv   # Daily NVDA stock prices (NASDAQ)
-└── S&P 500.csv                        # S&P 500 historical data for beta & CAPM
+├── NVIDIA_Financial_Analysis.html      # Interactive HTML dashboard (Chart.js)
+└── data/
+    ├── NVIDIA _Financial Statements.xlsx  # Source financial data (7 worksheets)
+    ├── HistoricalPrices NVIDIA Corp.csv   # Daily NVDA stock prices — last entry: 23 Mar 2026
+    └── S&P 500.csv                        # S&P 500 historical data for beta & CAPM
 ```
+
+> **Data cutoff:** Historical price data ends on **23 March 2026** (last available trading day in the dataset). The 30-day forecasts (Monte Carlo & Prophet) project from this date through **~22 April 2026**.
 
 ---
 
@@ -62,7 +65,7 @@ nvidia-valuation-and-forecast/
 | Current Ratio | 3.91× |
 | EPS (Diluted) | $4.90 (+66.7% YoY) |
 
-### 30-Day Price Forecast (base: $175.64)
+### 30-Day Price Forecast (base: $175.64 as of 23 Mar 2026 — projected through ~22 Apr 2026)
 
 | Model | Day-30 Target | 90–95% Confidence Interval |
 |---|---|---|
@@ -76,7 +79,7 @@ nvidia-valuation-and-forecast/
 
 1. **Clone the repository**
    ```bash
-   git clone https://github.com/lucas-the-linh/nvidia-valuation-and-forecast.git
+   git clone https://github.com/Khanh-Lu/nvidia-valuation-and-forecast.git
    cd nvidia-valuation-and-forecast
    ```
 
