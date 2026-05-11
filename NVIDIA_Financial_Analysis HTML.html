@@ -1,0 +1,1459 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NVIDIA Financial Analysis — Group 3</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-annotation@3.0.1/dist/chartjs-plugin-annotation.min.js"></script>
+<style>
+  :root {
+    --black: #080808;
+    --white: #f5f4f0;
+    --green: #00e676;
+    --green-dim: #00c853;
+    --green-dark: #002d14;
+    --green-glow: rgba(0,230,118,0.15);
+    --red: #ff1744;
+    --blue: #2979ff;
+    --blue-dim: #1a237e;
+    --gold: #ffd740;
+    --purple: #aa00ff;
+    --surface: #0f0f0f;
+    --surface2: #161616;
+    --surface3: #1d1d1d;
+    --border: rgba(255,255,255,0.06);
+    --border-bright: rgba(255,255,255,0.12);
+    --text-primary: #f0efe9;
+    --text-secondary: #888880;
+    --text-tertiary: #444440;
+    --font-display: 'Syne', sans-serif;
+    --font-body: 'DM Sans', sans-serif;
+    --font-mono: 'DM Mono', monospace;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--black);
+    color: var(--text-primary);
+    font-family: var(--font-body);
+    font-size: 15px;
+    line-height: 1.6;
+    overflow-x: hidden;
+  }
+
+  /* ── SCROLLBAR ── */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: var(--black); }
+  ::-webkit-scrollbar-thumb { background: var(--text-tertiary); border-radius: 2px; }
+
+  /* ── NAV ── */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 2.5rem;
+    height: 56px;
+    background: rgba(8,8,8,0.9);
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--border);
+    transition: border-color 0.3s;
+  }
+  nav.scrolled { border-bottom-color: var(--border-bright); }
+  .nav-logo { font-family: var(--font-display); font-size: 13px; font-weight: 700; letter-spacing: 3px; text-transform: uppercase; color: var(--green); }
+  .nav-links { display: flex; gap: 2rem; }
+  .nav-links a {
+    font-size: 12px; letter-spacing: 1px; text-transform: uppercase;
+    color: var(--text-secondary); text-decoration: none; transition: color 0.2s;
+    position: relative; padding-bottom: 2px;
+  }
+  .nav-links a::after {
+    content: ''; position: absolute; bottom: 0; left: 0; right: 0;
+    height: 1px; background: var(--green); transform: scaleX(0);
+    transition: transform 0.3s; transform-origin: left;
+  }
+  .nav-links a:hover { color: var(--text-primary); }
+  .nav-links a:hover::after { transform: scaleX(1); }
+  .nav-tag { font-family: var(--font-mono); font-size: 11px; color: var(--text-tertiary); }
+
+  /* ── HERO ── */
+  .hero {
+    min-height: 100vh;
+    display: flex; flex-direction: column; justify-content: flex-end;
+    padding: 0 4rem 5rem;
+    position: relative; overflow: hidden;
+  }
+  .hero-bg {
+    position: absolute; inset: 0;
+    background:
+      radial-gradient(ellipse 80% 60% at 75% 25%, rgba(0,230,118,0.07) 0%, transparent 55%),
+      radial-gradient(ellipse 50% 50% at 15% 80%, rgba(41,121,255,0.05) 0%, transparent 55%),
+      radial-gradient(ellipse 40% 40% at 90% 90%, rgba(170,0,255,0.03) 0%, transparent 50%);
+  }
+  .hero-grid {
+    position: absolute; inset: 0;
+    background-image:
+      linear-gradient(var(--border) 1px, transparent 1px),
+      linear-gradient(90deg, var(--border) 1px, transparent 1px);
+    background-size: 80px 80px;
+    mask-image: radial-gradient(ellipse 90% 90% at 50% 50%, black 20%, transparent 75%);
+  }
+  .hero-scan {
+    position: absolute; top: 0; left: 0; right: 0; height: 1px;
+    background: linear-gradient(90deg, transparent, var(--green), transparent);
+    animation: scan 8s linear infinite; opacity: 0.3;
+  }
+  @keyframes scan { 0%{ top: 0; } 100%{ top: 100%; } }
+
+  .hero-ticker {
+    font-family: var(--font-mono); font-size: 11px; color: var(--text-tertiary);
+    letter-spacing: 2px; margin-bottom: 2rem;
+    display: flex; align-items: center; gap: 1rem;
+    position: relative;
+  }
+  .ticker-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{ opacity:1; transform:scale(1); box-shadow: 0 0 0 0 rgba(0,230,118,0.4); } 50%{ opacity:0.6; transform:scale(0.8); box-shadow: 0 0 0 6px rgba(0,230,118,0); } }
+
+  .hero h1 {
+    font-family: var(--font-display);
+    font-size: clamp(52px, 10vw, 112px);
+    font-weight: 800; line-height: 0.88; letter-spacing: -3px;
+    color: var(--text-primary); margin-bottom: 2rem; position: relative;
+  }
+  .hero h1 .accent { color: var(--green); }
+  .hero-sub {
+    font-size: 16px; color: var(--text-secondary);
+    max-width: 520px; line-height: 1.7; margin-bottom: 2.5rem;
+  }
+  .hero-badges { display: flex; gap: 1rem; flex-wrap: wrap; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 8px 18px; border-radius: 2px;
+    font-family: var(--font-mono); font-size: 12px; font-weight: 500; letter-spacing: 1px;
+    border: 1px solid; transition: all 0.2s;
+  }
+  .badge:hover { transform: translateY(-2px); }
+  .badge-green { border-color: var(--green); color: var(--green); background: rgba(0,230,118,0.05); }
+  .badge-blue { border-color: var(--blue); color: var(--blue); background: rgba(41,121,255,0.05); }
+  .badge-gold { border-color: var(--gold); color: var(--gold); background: rgba(255,215,64,0.05); }
+
+  .hero-stats {
+    position: absolute; right: 4rem; bottom: 5rem;
+    display: flex; flex-direction: column; gap: 2rem; align-items: flex-end;
+  }
+  .hero-stat { text-align: right; }
+  .hs-val {
+    font-family: var(--font-display); font-size: 38px; font-weight: 700;
+    color: var(--text-primary); line-height: 1;
+  }
+  .hs-label { font-size: 11px; color: var(--text-secondary); letter-spacing: 1px; text-transform: uppercase; margin-top: 2px; }
+  .hs-change { font-family: var(--font-mono); font-size: 12px; color: var(--green); margin-top: 2px; }
+
+  /* ── TICKER TAPE ── */
+  .ticker-tape {
+    background: var(--surface); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);
+    overflow: hidden; padding: 10px 0;
+  }
+  .ticker-inner {
+    display: flex; gap: 4rem; white-space: nowrap;
+    animation: ticker 30s linear infinite;
+  }
+  @keyframes ticker { 0%{ transform: translateX(0); } 100%{ transform: translateX(-50%); } }
+  .ticker-item { font-family: var(--font-mono); font-size: 12px; color: var(--text-secondary); display: flex; align-items: center; gap: 8px; }
+  .ticker-item .t-label { color: var(--text-tertiary); }
+  .ticker-item .t-val { color: var(--text-primary); }
+  .ticker-item .t-up { color: var(--green); }
+  .ticker-item .t-down { color: var(--red); }
+
+  /* ── SECTIONS ── */
+  section { padding: 6rem 4rem; border-top: 1px solid var(--border); }
+  .section-eyebrow {
+    font-family: var(--font-mono); font-size: 11px; color: var(--green);
+    letter-spacing: 3px; text-transform: uppercase; margin-bottom: 1rem;
+  }
+  .section-title {
+    font-family: var(--font-display); font-size: clamp(28px, 4vw, 46px);
+    font-weight: 700; line-height: 1.1; margin-bottom: 3rem;
+  }
+  .section-title em { font-style: normal; color: var(--text-secondary); }
+
+  /* ── METRICS STRIP ── */
+  .metrics-strip {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px;
+    background: var(--border); margin-bottom: 4rem;
+    border: 1px solid var(--border);
+  }
+  .metric-tile {
+    background: var(--surface); padding: 2rem 1.75rem;
+    position: relative; overflow: hidden; transition: background 0.25s;
+    cursor: default;
+  }
+  .metric-tile:hover { background: var(--surface2); }
+  .metric-tile::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+    background: linear-gradient(90deg, var(--green), var(--green-dim));
+    transform: scaleX(0); transform-origin: left; transition: transform 0.4s;
+  }
+  .metric-tile:hover::before { transform: scaleX(1); }
+  .mt-label { font-size: 11px; color: var(--text-tertiary); letter-spacing: 1px; text-transform: uppercase; margin-bottom: 0.75rem; }
+  .mt-val {
+    font-family: var(--font-display); font-size: 34px; font-weight: 700;
+    color: var(--text-primary); margin-bottom: 0.25rem;
+  }
+  .mt-change { font-family: var(--font-mono); font-size: 12px; }
+  .up { color: var(--green); }
+  .down { color: var(--red); }
+
+  /* ── OVERVIEW CARDS ── */
+  .overview-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: var(--border); border: 1px solid var(--border); }
+  .ov-card { background: var(--surface); padding: 2rem; transition: background 0.2s; }
+  .ov-card:hover { background: var(--surface2); }
+  .ov-num { font-family: var(--font-display); font-size: 52px; font-weight: 800; color: rgba(255,255,255,0.04); line-height: 1; margin-bottom: 1rem; }
+  .ov-title { font-family: var(--font-display); font-size: 16px; font-weight: 600; margin-bottom: 0.5rem; color: var(--text-primary); }
+  .ov-body { font-size: 13px; color: var(--text-secondary); line-height: 1.7; }
+
+  /* ── CHART CONTAINERS ── */
+  .chart-wrap {
+    background: var(--surface); border: 1px solid var(--border);
+    padding: 2rem; margin-bottom: 2rem; position: relative;
+    transition: border-color 0.2s;
+  }
+  .chart-wrap:hover { border-color: var(--border-bright); }
+  .chart-title {
+    font-family: var(--font-display); font-size: 15px; font-weight: 600;
+    margin-bottom: 0.25rem; color: var(--text-primary);
+  }
+  .chart-sub { font-family: var(--font-mono); font-size: 11px; color: var(--text-tertiary); letter-spacing: 1px; text-transform: uppercase; margin-bottom: 1.5rem; }
+  .chart-canvas-wrap { position: relative; }
+
+  /* ── REVENUE SECTION ── */
+  .revenue-layout { display: grid; grid-template-columns: 1.4fr 1fr; gap: 2rem; margin-bottom: 2rem; }
+
+  /* ── RATIO SECTION ── */
+  .ratio-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; }
+  .ratio-panel { background: var(--surface); border: 1px solid var(--border); padding: 2rem; }
+  .rp-title { font-family: var(--font-display); font-size: 13px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; color: var(--text-secondary); margin-bottom: 1.5rem; padding-bottom: 1rem; border-bottom: 1px solid var(--border); }
+  .ratio-row { display: flex; align-items: center; gap: 1rem; padding: 10px 0; border-bottom: 1px solid var(--border); }
+  .ratio-row:last-child { border-bottom: none; }
+  .rr-name { font-size: 13px; color: var(--text-secondary); min-width: 170px; }
+  .rr-track { flex: 1; height: 3px; background: var(--surface3); border-radius: 2px; overflow: hidden; }
+  .rr-fill { height: 3px; border-radius: 2px; width: 0; transition: width 1.2s cubic-bezier(0.4,0,0.2,1); }
+  .rr-fill-green { background: linear-gradient(90deg, var(--green-dim), var(--green)); }
+  .rr-fill-blue { background: linear-gradient(90deg, #1565c0, var(--blue)); }
+  .rr-fill-red { background: linear-gradient(90deg, #b71c1c, var(--red)); }
+  .rr-val { font-family: var(--font-mono); font-size: 13px; font-weight: 500; min-width: 55px; text-align: right; color: var(--text-primary); }
+
+  /* ── FCF CHART ── */
+  .fcf-insights { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: var(--border); margin-top: 2rem; }
+  .fcf-insight { background: var(--surface2); padding: 1.5rem; }
+  .fi-num { font-family: var(--font-display); font-size: 26px; font-weight: 700; color: var(--green); margin-bottom: 0.25rem; }
+  .fi-label { font-size: 12px; color: var(--text-secondary); line-height: 1.5; }
+
+  /* ── CAPM ── */
+  .capm-layout { display: grid; grid-template-columns: 1fr 1.2fr; gap: 2rem; }
+  .capm-table { background: var(--surface); border: 1px solid var(--border); }
+  .capm-row { display: flex; justify-content: space-between; align-items: center; padding: 1rem 1.5rem; border-bottom: 1px solid var(--border); transition: background 0.2s; }
+  .capm-row:hover { background: var(--surface2); }
+  .capm-row:last-child { border-bottom: none; background: rgba(0,230,118,0.04); }
+  .ck { font-size: 13px; color: var(--text-secondary); }
+  .cv { font-family: var(--font-mono); font-size: 14px; font-weight: 500; color: var(--text-primary); }
+  .cv-highlight { color: var(--green); font-size: 18px; }
+  .capm-formula {
+    background: var(--surface); border: 1px solid var(--border);
+    padding: 2.5rem; display: flex; flex-direction: column; justify-content: center;
+  }
+  .formula-label { font-size: 11px; color: var(--text-tertiary); letter-spacing: 2px; text-transform: uppercase; margin-bottom: 1.5rem; }
+  .formula-eq { font-family: var(--font-mono); font-size: 15px; color: var(--text-secondary); line-height: 2.4; }
+  .formula-eq span { color: var(--text-primary); }
+  .formula-eq strong { color: var(--green); font-weight: 500; font-size: 17px; }
+  .formula-note { margin-top: 1.5rem; font-size: 13px; color: var(--text-tertiary); line-height: 1.7; }
+
+  /* ── WACC TABLE ── */
+  .wacc-table-wrap { overflow-x: auto; margin-bottom: 1.5rem; }
+  table.data-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .data-table th { font-family: var(--font-mono); font-size: 11px; color: var(--text-tertiary); letter-spacing: 1px; text-align: left; padding: 1rem 1.25rem; border-bottom: 1px solid var(--border); text-transform: uppercase; }
+  .data-table td { padding: 1rem 1.25rem; border-bottom: 1px solid var(--border); color: var(--text-secondary); transition: background 0.15s; }
+  .data-table tr:last-child td { border-bottom: none; }
+  .data-table tr:hover td { background: var(--surface2); }
+  .data-table td.fy { font-family: var(--font-display); font-weight: 700; color: var(--text-primary); font-size: 14px; }
+  .data-table td.mono { font-family: var(--font-mono); color: var(--text-primary); }
+  .data-table td.green { font-family: var(--font-mono); color: var(--green); font-weight: 500; }
+  .pill-equity { display: inline-block; background: rgba(0,230,118,0.1); color: var(--green); font-family: var(--font-mono); font-size: 11px; padding: 2px 8px; border-radius: 2px; margin-right: 4px; }
+  .pill-debt { display: inline-block; background: rgba(41,121,255,0.1); color: var(--blue); font-family: var(--font-mono); font-size: 11px; padding: 2px 8px; border-radius: 2px; }
+
+  /* ── FORECAST ── */
+  .forecast-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; margin-top: 2rem; }
+  .forecast-card { background: var(--surface); border: 1px solid var(--border); padding: 2rem; transition: border-color 0.2s; }
+  .forecast-card:hover { border-color: var(--border-bright); }
+  .fc-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1.5rem; padding-bottom: 1.5rem; border-bottom: 1px solid var(--border); }
+  .fc-title { font-family: var(--font-display); font-size: 17px; font-weight: 600; }
+  .fc-method { font-family: var(--font-mono); font-size: 10px; color: var(--text-tertiary); letter-spacing: 1px; text-transform: uppercase; margin-top: 4px; }
+  .fc-verdict { font-family: var(--font-mono); font-size: 22px; font-weight: 500; }
+  .forecast-rows .fr { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+  .forecast-rows .fr:last-child { border-bottom: none; }
+  .fr-key { color: var(--text-secondary); }
+  .fr-val { font-family: var(--font-mono); color: var(--text-primary); }
+  .fc-note { margin-top: 1rem; font-size: 12px; color: var(--text-tertiary); line-height: 1.6; padding: 1rem; background: var(--surface2); border-left: 2px solid var(--border-bright); }
+
+  /* ── RECOMMENDATION ── */
+  .rec-section {
+    background: linear-gradient(135deg, var(--green-dark) 0%, rgba(0,20,10,0.95) 100%);
+    border: 1px solid rgba(0,230,118,0.15);
+    padding: 5rem 4rem;
+    position: relative; overflow: hidden;
+  }
+  .rec-section::before {
+    content: 'BUY'; position: absolute; right: -2rem; top: 50%; transform: translateY(-50%);
+    font-family: var(--font-display); font-size: 280px; font-weight: 800;
+    color: rgba(0,230,118,0.03); line-height: 1; pointer-events: none;
+  }
+  .rec-buy {
+    font-family: var(--font-display); font-size: 100px; font-weight: 800;
+    color: var(--green); line-height: 1; margin-bottom: 1.5rem; letter-spacing: -4px;
+    text-shadow: 0 0 60px rgba(0,230,118,0.3);
+  }
+  .rec-sub { font-size: 18px; color: rgba(255,255,255,0.65); max-width: 580px; margin-bottom: 3rem; line-height: 1.75; }
+  .rec-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: rgba(0,230,118,0.08); margin-bottom: 2rem; }
+  .rec-point { background: rgba(0,40,20,0.6); padding: 1.75rem; transition: background 0.2s; }
+  .rec-point:hover { background: rgba(0,50,25,0.8); }
+  .rp-title-sm { font-family: var(--font-display); font-size: 13px; font-weight: 600; color: var(--green); margin-bottom: 0.5rem; }
+  .rp-body { font-size: 12px; color: rgba(255,255,255,0.55); line-height: 1.65; }
+  .rec-risk { padding: 1.5rem; background: rgba(255,23,68,0.06); border: 1px solid rgba(255,23,68,0.12); }
+  .risk-label { font-family: var(--font-mono); font-size: 11px; color: var(--red); letter-spacing: 2px; text-transform: uppercase; margin-bottom: 0.5rem; }
+  .risk-body { font-size: 13px; color: rgba(255,255,255,0.45); line-height: 1.65; }
+
+  /* ── TECHNICAL ── */
+  .tech-intro { display: grid; grid-template-columns: 1.2fr 1fr; gap: 3rem; margin-bottom: 3rem; }
+  .tech-body { font-size: 14px; color: var(--text-secondary); line-height: 1.85; }
+  .moving-avg-box { background: var(--surface); border: 1px solid var(--border); padding: 1.5rem; }
+  .ma-title { font-size: 11px; color: var(--text-tertiary); letter-spacing: 1px; text-transform: uppercase; margin-bottom: 1rem; }
+  .ma-row { display: flex; justify-content: space-between; padding: 9px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+  .ma-row:last-child { border-bottom: none; }
+  .ma-key { color: var(--text-secondary); }
+  .ma-val { font-family: var(--font-mono); }
+  .bullish { color: var(--green); }
+
+  /* ── WACC CHART SECTION ── */
+  .wacc-chart-section { display: grid; grid-template-columns: 1.2fr 1fr; gap: 2rem; margin-top: 2rem; }
+
+  /* ── FOOTER ── */
+  footer {
+    padding: 3rem 4rem; border-top: 1px solid var(--border);
+    display: flex; justify-content: space-between; align-items: center;
+    background: var(--surface);
+  }
+  .footer-left { font-family: var(--font-display); font-size: 13px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: var(--text-tertiary); }
+  .footer-right { font-family: var(--font-mono); font-size: 11px; color: var(--text-tertiary); }
+
+  /* ── ANIMATIONS ── */
+  .fade-up { opacity: 0; transform: translateY(28px); transition: opacity 0.7s ease, transform 0.7s ease; }
+  .fade-up.visible { opacity: 1; transform: translateY(0); }
+  .fade-in { opacity: 0; transition: opacity 0.8s ease; }
+  .fade-in.visible { opacity: 1; }
+
+  /* ── TOOLTIP ── */
+  .tooltip-custom {
+    background: var(--surface2) !important;
+    border: 1px solid var(--border-bright) !important;
+    border-radius: 2px !important;
+    font-family: var(--font-mono) !important;
+    font-size: 12px !important;
+    color: var(--text-primary) !important;
+    padding: 8px 12px !important;
+  }
+
+  /* ── COUNTER ── */
+  .counter-val { display: inline-block; }
+
+  /* ── SECTION DIVIDER ── */
+  .section-divider {
+    height: 1px; background: linear-gradient(90deg, transparent, var(--border-bright), transparent);
+    margin: 0;
+  }
+
+  /* ── WACC PROGRESS BARS ── */
+  .wacc-visual { display: flex; flex-direction: column; gap: 1rem; }
+  .wv-row { display: flex; flex-direction: column; gap: 6px; }
+  .wv-header { display: flex; justify-content: space-between; font-size: 12px; }
+  .wv-year { font-family: var(--font-display); font-weight: 600; color: var(--text-primary); }
+  .wv-val { font-family: var(--font-mono); color: var(--green); }
+  .wv-track { height: 6px; background: var(--surface3); border-radius: 3px; overflow: hidden; }
+  .wv-fill { height: 6px; border-radius: 3px; background: linear-gradient(90deg, var(--green-dim), var(--green)); width: 0; transition: width 1.4s cubic-bezier(0.4,0,0.2,1); }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 1024px) {
+    .revenue-layout, .wacc-chart-section { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 900px) {
+    nav { padding: 0 1.5rem; }
+    .nav-links { display: none; }
+    .hero { padding: 0 2rem 4rem; }
+    .hero-stats { display: none; }
+    section { padding: 4rem 2rem; }
+    .metrics-strip, .overview-cards, .ratio-grid, .fcf-insights,
+    .rec-grid, .forecast-grid, .capm-layout, .tech-intro { grid-template-columns: 1fr; }
+    .rec-section { padding: 3rem 2rem; }
+    .rec-buy { font-size: 72px; }
+    footer { flex-direction: column; gap: 1rem; padding: 2rem; text-align: center; }
+  }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav id="main-nav">
+  <div class="nav-logo">NVDA Analysis</div>
+  <div class="nav-links">
+    <a href="#overview">Overview</a>
+    <a href="#ratios">Ratios</a>
+    <a href="#fcf">Cash Flow</a>
+    <a href="#capm">CAPM</a>
+    <a href="#wacc">WACC</a>
+    <a href="#forecast">Forecast</a>
+    <a href="#recommendation">Verdict</a>
+  </div>
+  <div class="nav-tag">Group 3 · FY2022–2026</div>
+</nav>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-bg"></div>
+  <div class="hero-grid"></div>
+  <div class="hero-scan"></div>
+  <div class="hero-ticker">
+    <div class="ticker-dot"></div>
+    NASDAQ: NVDA &nbsp;·&nbsp; Group 3 Business Analysis &nbsp;·&nbsp; FY2026 Report
+  </div>
+  <h1>NVIDIA<br><span class="accent">Financial</span><br>Analysis</h1>
+  <p class="hero-sub">A comprehensive financial analysis covering profitability, liquidity, CAPM valuation, free cash flow, WACC, and technical forecasting for NVIDIA Corporation.</p>
+  <div class="hero-badges">
+    <div class="badge badge-green">↑ BUY Recommendation</div>
+    <div class="badge badge-blue">FY2022 – FY2026</div>
+    <div class="badge badge-gold">AI Supercycle Leader</div>
+  </div>
+  <div class="hero-stats">
+    <div class="hero-stat">
+      <div class="hs-val">$215.9B</div>
+      <div class="hs-label">FY2026 Revenue</div>
+      <div class="hs-change">+65% YoY</div>
+    </div>
+    <div class="hero-stat">
+      <div class="hs-val">$96.7B</div>
+      <div class="hs-label">Free Cash Flow</div>
+      <div class="hs-change">44.8% margin</div>
+    </div>
+    <div class="hero-stat">
+      <div class="hs-val">76.3%</div>
+      <div class="hs-label">Return on Equity</div>
+      <div class="hs-change">Industry-leading</div>
+    </div>
+  </div>
+</div>
+
+<!-- TICKER TAPE -->
+<div class="ticker-tape">
+  <div class="ticker-inner" id="ticker-inner">
+    <!-- items injected by JS -->
+  </div>
+</div>
+
+<!-- KEY METRICS -->
+<section id="overview">
+  <div class="section-eyebrow">FY2026 Highlights</div>
+  <div class="section-title">Key <em>financial</em> metrics</div>
+
+  <div class="metrics-strip fade-up">
+    <div class="metric-tile">
+      <div class="mt-label">Revenue</div>
+      <div class="mt-val">$215.9B</div>
+      <div class="mt-change up">+65% year-over-year</div>
+    </div>
+    <div class="metric-tile">
+      <div class="mt-label">Net profit margin</div>
+      <div class="mt-val">55.6%</div>
+      <div class="mt-change up">Exceptional profitability</div>
+    </div>
+    <div class="metric-tile">
+      <div class="mt-label">EPS (diluted)</div>
+      <div class="mt-val">$4.90</div>
+      <div class="mt-change up">+66.7% growth</div>
+    </div>
+    <div class="metric-tile">
+      <div class="mt-label">Sustainable growth rate</div>
+      <div class="mt-val">75.7%</div>
+      <div class="mt-change up">Reinvestment-driven</div>
+    </div>
+  </div>
+
+  <!-- Revenue Chart + Margin Chart -->
+  <div class="revenue-layout fade-up">
+    <div class="chart-wrap">
+      <div class="chart-title">Revenue Growth FY2022–FY2026</div>
+      <div class="chart-sub">Annual Revenue ($B) · 5-Year Trajectory</div>
+      <div class="chart-canvas-wrap" style="height:260px;">
+        <canvas id="revenueChart"></canvas>
+      </div>
+    </div>
+    <div class="chart-wrap">
+      <div class="chart-title">Net Income Growth</div>
+      <div class="chart-sub">Net Income ($B) · FY2022–FY2026</div>
+      <div class="chart-canvas-wrap" style="height:260px;">
+        <canvas id="netIncomeChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="overview-cards fade-up">
+    <div class="ov-card">
+      <div class="ov-num">01</div>
+      <div class="ov-title">Company Overview</div>
+      <div class="ov-body">Founded in 1993 by Jensen Huang. Evolved from gaming GPUs into the world's foremost AI infrastructure company. Dominant position in data center compute, machine learning, and cloud analytics.</div>
+    </div>
+    <div class="ov-card">
+      <div class="ov-num">02</div>
+      <div class="ov-title">CUDA Ecosystem Moat</div>
+      <div class="ov-body">The CUDA platform creates deep developer lock-in, giving NVIDIA ~80–85% AI GPU market share. High switching costs and long-term customer loyalty form a durable competitive barrier.</div>
+    </div>
+    <div class="ov-card">
+      <div class="ov-num">03</div>
+      <div class="ov-title">Fabless Model</div>
+      <div class="ov-body">Manufacturing outsourced to TSMC. Asset-light structure minimises CapEx requirements while maximising margins. Enables NVIDIA to focus on chip design, software, and innovation.</div>
+    </div>
+  </div>
+</section>
+
+<!-- RATIOS -->
+<section id="ratios">
+  <div class="section-eyebrow">Ratio Analysis</div>
+  <div class="section-title">Profitability &amp; <em>liquidity</em></div>
+
+  <div class="ratio-grid fade-up">
+    <div class="ratio-panel">
+      <div class="rp-title">Profitability Ratios</div>
+      <div class="ratio-row">
+        <div class="rr-name">Gross profit margin</div>
+        <div class="rr-track"><div class="rr-fill rr-fill-green" data-width="71"></div></div>
+        <div class="rr-val">71.1%</div>
+      </div>
+      <div class="ratio-row">
+        <div class="rr-name">Operating profit margin</div>
+        <div class="rr-track"><div class="rr-fill rr-fill-green" data-width="60"></div></div>
+        <div class="rr-val">60.4%</div>
+      </div>
+      <div class="ratio-row">
+        <div class="rr-name">Net profit margin</div>
+        <div class="rr-track"><div class="rr-fill rr-fill-green" data-width="56"></div></div>
+        <div class="rr-val">55.6%</div>
+      </div>
+      <div class="ratio-row">
+        <div class="rr-name">Return on assets (ROA)</div>
+        <div class="rr-track"><div class="rr-fill rr-fill-green" data-width="58"></div></div>
+        <div class="rr-val">58.1%</div>
+      </div>
+      <div class="ratio-row">
+        <div class="rr-name">Return on equity (ROE)</div>
+        <div class="rr-track"><div class="rr-fill rr-fill-green" data-width="76"></div></div>
+        <div class="rr-val">76.3%</div>
+      </div>
+      <div class="ratio-row">
+        <div class="rr-name">EPS (diluted)</div>
+        <div class="rr-track"><div class="rr-fill rr-fill-green" data-width="49"></div></div>
+        <div class="rr-val">$4.90</div>
+      </div>
+    </div>
+    <div class="ratio-panel">
+      <div class="rp-title">Liquidity &amp; Leverage Ratios</div>
+      <div class="ratio-row">
+        <div class="rr-name">Current ratio</div>
+        <div class="rr-track"><div class="rr-fill rr-fill-blue" data-width="80"></div></div>
+        <div class="rr-val">3.91×</div>
+      </div>
+      <div class="ratio-row">
+        <div class="rr-name">Quick ratio</div>
+        <div class="rr-track"><div class="rr-fill rr-fill-blue" data-width="65"></div></div>
+        <div class="rr-val">3.24×</div>
+      </div>
+      <div class="ratio-row">
+        <div class="rr-name">Cash ratio</div>
+        <div class="rr-track"><div class="rr-fill rr-fill-blue" data-width="50"></div></div>
+        <div class="rr-val">1.94×</div>
+      </div>
+      <div class="ratio-row">
+        <div class="rr-name">P/E ratio</div>
+        <div class="rr-track"><div class="rr-fill rr-fill-blue" data-width="27"></div></div>
+        <div class="rr-val">27.4×</div>
+      </div>
+      <div class="ratio-row">
+        <div class="rr-name">Debt-to-equity</div>
+        <div class="rr-track"><div class="rr-fill rr-fill-red" data-width="8"></div></div>
+        <div class="rr-val">0.31</div>
+      </div>
+      <div class="ratio-row">
+        <div class="rr-name">Dividend payout ratio</div>
+        <div class="rr-track"><div class="rr-fill rr-fill-red" data-width="2"></div></div>
+        <div class="rr-val">0.82%</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Profitability Radar Chart -->
+  <div class="chart-wrap fade-up" style="margin-top:2rem;">
+    <div class="chart-title">Profitability Metrics Comparison</div>
+    <div class="chart-sub">FY2026 Key Ratios vs Industry Benchmarks</div>
+    <div class="chart-canvas-wrap" style="height:320px; max-width:600px; margin:0 auto;">
+      <canvas id="radarChart"></canvas>
+    </div>
+  </div>
+</section>
+
+<!-- FCF -->
+<section id="fcf">
+  <div class="section-eyebrow">Free Cash Flow</div>
+  <div class="section-title">11× growth <em>in 4 years</em></div>
+
+  <div class="chart-wrap fade-up">
+    <div class="chart-title">Free Cash Flow FY2022–FY2026</div>
+    <div class="chart-sub">FCF ($B) and FCF Margin (%) · Annual</div>
+    <div class="chart-canvas-wrap" style="height:280px;">
+      <canvas id="fcfChart"></canvas>
+    </div>
+    <div class="fcf-insights">
+      <div class="fcf-insight">
+        <div class="fi-num">11×</div>
+        <div class="fi-label">FCF growth from FY2022 to FY2026, driven entirely by AI chip demand</div>
+      </div>
+      <div class="fcf-insight">
+        <div class="fi-num">40%+</div>
+        <div class="fi-label">FCF margin in FY2025 &amp; FY2026 — NVIDIA keeps nearly half its revenue as free cash</div>
+      </div>
+      <div class="fcf-insight">
+        <div class="fi-num">~3%</div>
+        <div class="fi-label">CapEx as a share of revenue — confirms NVIDIA's asset-light fabless model</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CAPM -->
+<section id="capm">
+  <div class="section-eyebrow">CAPM &amp; Cost of Equity</div>
+  <div class="section-title">Beta = 1.90 &nbsp;<em>high-risk, high-reward</em></div>
+
+  <div class="capm-layout fade-up">
+    <div class="capm-table">
+      <div class="capm-row">
+        <span class="ck">Risk-free rate (Rf)</span>
+        <span class="cv">4.20%</span>
+      </div>
+      <div class="capm-row">
+        <span class="ck">Expected market return E(Rm)</span>
+        <span class="cv">10.00%</span>
+      </div>
+      <div class="capm-row">
+        <span class="ck">Market risk premium</span>
+        <span class="cv">5.80%</span>
+      </div>
+      <div class="capm-row">
+        <span class="ck">Beta (β) — 63-month regression</span>
+        <span class="cv">1.90</span>
+      </div>
+      <div class="capm-row">
+        <span class="ck">NVIDIA risk premium</span>
+        <span class="cv">11.02%</span>
+      </div>
+      <div class="capm-row">
+        <span class="ck">Cost of equity (Ke)</span>
+        <span class="cv cv-highlight">15.22%</span>
+      </div>
+    </div>
+    <div class="capm-formula">
+      <div class="formula-label">CAPM Formula</div>
+      <div class="formula-eq">
+        E(Ri) = Rf + β × (E(Rm) − Rf)<br>
+        E(Ri) = <span>4.20%</span> + <span>1.90</span> × <span>5.80%</span><br>
+        E(Ri) = 4.20% + 11.02%<br>
+        E(Ri) = <strong>15.22%</strong>
+      </div>
+      <div class="formula-note">A beta of 1.90 means for every 1% market move, NVIDIA theoretically moves 1.90% in the same direction. This minimum required return satisfies equity investors given NVIDIA's systematic risk profile.</div>
+    </div>
+  </div>
+
+  <!-- Beta Comparison Chart -->
+  <div class="chart-wrap fade-up" style="margin-top:2rem;">
+    <div class="chart-title">Beta &amp; Cost of Equity — Peer Comparison</div>
+    <div class="chart-sub">NVIDIA vs Semiconductor Peers · Indicative</div>
+    <div class="chart-canvas-wrap" style="height:240px;">
+      <canvas id="betaChart"></canvas>
+    </div>
+  </div>
+</section>
+
+<!-- WACC -->
+<section id="wacc">
+  <div class="section-eyebrow">WACC Valuation</div>
+  <div class="section-title">Capital structure <em>over time</em></div>
+
+  <div class="wacc-table-wrap fade-up">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Fiscal Year</th>
+          <th>Total Debt ($M)</th>
+          <th>Equity ($M)</th>
+          <th>Capital Split</th>
+          <th>Cost of Debt</th>
+          <th>Cost of Equity</th>
+          <th>Tax Rate</th>
+          <th>WACC</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="fy">FY2026</td>
+          <td class="mono">$11,040</td>
+          <td class="mono">$157,293</td>
+          <td><span class="pill-equity">93.4% EQ</span><span class="pill-debt">6.6% D</span></td>
+          <td class="mono">2.35%</td>
+          <td class="mono">15.22%</td>
+          <td class="mono">15.12%</td>
+          <td class="green">14.35%</td>
+        </tr>
+        <tr>
+          <td class="fy">FY2025</td>
+          <td class="mono">$9,982</td>
+          <td class="mono">$79,327</td>
+          <td><span class="pill-equity">88.8% EQ</span><span class="pill-debt">11.2% D</span></td>
+          <td class="mono">2.47%</td>
+          <td class="mono">15.22%</td>
+          <td class="mono">13.26%</td>
+          <td class="green">13.76%</td>
+        </tr>
+        <tr>
+          <td class="fy">FY2024</td>
+          <td class="mono">$10,828</td>
+          <td class="mono">$42,978</td>
+          <td><span class="pill-equity">79.9% EQ</span><span class="pill-debt">20.1% D</span></td>
+          <td class="mono">2.37%</td>
+          <td class="mono">15.22%</td>
+          <td class="mono">12.00%</td>
+          <td class="green">12.58%</td>
+        </tr>
+        <tr>
+          <td class="fy">FY2023</td>
+          <td class="mono">$11,855</td>
+          <td class="mono">$22,101</td>
+          <td><span class="pill-equity">65.1% EQ</span><span class="pill-debt">34.9% D</span></td>
+          <td class="mono">2.21%</td>
+          <td class="mono">15.22%</td>
+          <td class="mono">0.00%</td>
+          <td class="green">10.68%</td>
+        </tr>
+        <tr>
+          <td class="fy">FY2022</td>
+          <td class="mono">$11,687</td>
+          <td class="mono">$26,612</td>
+          <td><span class="pill-equity">69.5% EQ</span><span class="pill-debt">30.5% D</span></td>
+          <td class="mono">2.02%</td>
+          <td class="mono">15.22%</td>
+          <td class="mono">1.90%</td>
+          <td class="green">11.18%</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="wacc-chart-section fade-up">
+    <div class="chart-wrap" style="margin-bottom:0;">
+      <div class="chart-title">WACC Trend FY2022–FY2026</div>
+      <div class="chart-sub">Weighted Average Cost of Capital (%)</div>
+      <div class="chart-canvas-wrap" style="height:240px;">
+        <canvas id="waccChart"></canvas>
+      </div>
+    </div>
+    <div class="chart-wrap" style="margin-bottom:0;">
+      <div class="chart-title">Equity vs Debt Weight</div>
+      <div class="chart-sub">Capital Structure Evolution</div>
+      <div class="chart-canvas-wrap" style="height:240px;">
+        <canvas id="capitalChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <p style="margin-top:1.5rem; font-size:13px; color:var(--text-secondary); line-height:1.7; max-width:700px;">
+    WACC rose from 11.18% (FY2022) to 14.35% (FY2026) as equity weight surged with market cap growth. Any project NVIDIA funds earning above 14.35% creates shareholder value — a threshold the company has comfortably exceeded.
+  </p>
+</section>
+
+<!-- TECHNICAL + FORECAST -->
+<section id="forecast">
+  <div class="section-eyebrow">Technical Analysis</div>
+  <div class="section-title">Stock price &amp; <em>30-day forecast</em></div>
+
+  <div class="tech-intro fade-up">
+    <div class="tech-body">
+      <p style="margin-bottom:1rem;">NVIDIA's stock remained relatively flat through 2019, then surged dramatically from 2020 onwards — coinciding with the global AI boom. The 50-day moving average has consistently stayed above the 200-day moving average, signalling a sustained bullish trend and strong investor momentum.</p>
+      <p>High beta (1.90) reflects substantial volatility: while this increases risk, it also amplifies return potential. Two complementary forecasting models were applied to assess the 30-day price outlook.</p>
+    </div>
+    <div class="moving-avg-box">
+      <div class="ma-title">Moving Average Signals</div>
+      <div class="ma-row"><span class="ma-key">50-day vs 200-day MA</span><span class="ma-val bullish">Bullish crossover</span></div>
+      <div class="ma-row"><span class="ma-key">Trend direction</span><span class="ma-val bullish">Long-term upward</span></div>
+      <div class="ma-row"><span class="ma-key">Recent pattern</span><span class="ma-val" style="color:var(--gold);">Possible consolidation</span></div>
+      <div class="ma-row"><span class="ma-key">Volatility profile</span><span class="ma-val" style="color:var(--red);">High — Beta 1.90</span></div>
+      <div class="ma-row"><span class="ma-key">Starting price (Mar 23)</span><span class="ma-val">$175.64</span></div>
+    </div>
+  </div>
+
+  <!-- Forecast Range Chart -->
+  <div class="chart-wrap fade-up">
+    <div class="chart-title">30-Day Price Forecast Comparison</div>
+    <div class="chart-sub">Monte Carlo vs Prophet · Starting $175.64 · Mar 23 – Apr 22</div>
+    <div class="chart-canvas-wrap" style="height:280px;">
+      <canvas id="forecastChart"></canvas>
+    </div>
+  </div>
+
+  <div class="forecast-grid fade-up">
+    <div class="forecast-card">
+      <div class="fc-header">
+        <div>
+          <div class="fc-title">Monte Carlo Simulation</div>
+          <div class="fc-method">100 paths · 30 trading days · random walk</div>
+        </div>
+        <div class="fc-verdict up">+1.68%</div>
+      </div>
+      <div class="forecast-rows">
+        <div class="fr"><span class="fr-key">Starting price</span><span class="fr-val">$175.64</span></div>
+        <div class="fr"><span class="fr-key">Mean forecast (day 30)</span><span class="fr-val up">$178.58</span></div>
+        <div class="fr"><span class="fr-key">Median forecast</span><span class="fr-val">~$175.00</span></div>
+        <div class="fr"><span class="fr-key">Best case (95th pct)</span><span class="fr-val up">$239.08 (+36.1%)</span></div>
+        <div class="fr"><span class="fr-key">Worst case (5th pct)</span><span class="fr-val down">$130.04 (−26.0%)</span></div>
+        <div class="fr"><span class="fr-key">90% confidence range</span><span class="fr-val">$130 – $239</span></div>
+        <div class="fr"><span class="fr-key">Paths ending below start</span><span class="fr-val down">~52%</span></div>
+      </div>
+      <div class="fc-note">Wide confidence range reflects NVIDIA's high volatility. Most useful for understanding the full risk envelope rather than a point prediction.</div>
+    </div>
+    <div class="forecast-card">
+      <div class="fc-header">
+        <div>
+          <div class="fc-title">Facebook Prophet Forecast</div>
+          <div class="fc-method">trend + seasonality · 27 years training data</div>
+        </div>
+        <div class="fc-verdict down">−8.58%</div>
+      </div>
+      <div class="forecast-rows">
+        <div class="fr"><span class="fr-key">Starting price</span><span class="fr-val">$175.64</span></div>
+        <div class="fr"><span class="fr-key">Day 30 forecast (Apr 22)</span><span class="fr-val down">$160.54</span></div>
+        <div class="fr"><span class="fr-key">Expected return</span><span class="fr-val down">−8.58%</span></div>
+        <div class="fr"><span class="fr-key">Upper bound (95% CI)</span><span class="fr-val">$175.88</span></div>
+        <div class="fr"><span class="fr-key">Lower bound (95% CI)</span><span class="fr-val">$145.76</span></div>
+        <div class="fr"><span class="fr-key">Confidence range</span><span class="fr-val">$146 – $176 (narrow)</span></div>
+        <div class="fr"><span class="fr-key">Historical data used</span><span class="fr-val">6,834 days (27 yrs)</span></div>
+      </div>
+      <div class="fc-note">Trend-based model identifies likely direction. Narrower CI reflects pattern confidence. Neither model accounts for upcoming earnings or AI sector catalysts which can move NVDA 15–25% rapidly.</div>
+    </div>
+  </div>
+</section>
+
+<!-- RECOMMENDATION -->
+<section id="recommendation" style="padding:0; border-top: 1px solid var(--border);">
+  <div class="rec-section">
+    <div class="section-eyebrow" style="color:rgba(0,230,118,0.6);">Investment Recommendation</div>
+    <div class="rec-buy">BUY</div>
+    <p class="rec-sub">Based on comprehensive analysis of financial ratios, CAPM &amp; beta, free cash flow, WACC valuation, and technical forecasting — NVIDIA (NVDA) is a strong buy for long-term investors positioned in the AI supercycle.</p>
+    <div class="rec-grid">
+      <div class="rec-point">
+        <div class="rp-title-sm">Revenue growth</div>
+        <div class="rp-body">FY2026 revenue grew 65% to $215.9B. Sustainable growth rate of 75.71% signals capacity to expand organically through retained earnings.</div>
+      </div>
+      <div class="rec-point">
+        <div class="rp-title-sm">Exceptional profitability</div>
+        <div class="rp-body">Gross margin 71.1%, ROE 76.3%, net margin 55.6%, ROA 58.1% — all far exceeding semiconductor industry peers.</div>
+      </div>
+      <div class="rec-point">
+        <div class="rp-title-sm">Free cash flow machine</div>
+        <div class="rp-body">FCF grew 11× in 4 years to $96.7B. FCF margin above 40% in FY2025/2026. Asset-light model keeps CapEx minimal.</div>
+      </div>
+      <div class="rec-point">
+        <div class="rp-title-sm">Market dominance</div>
+        <div class="rp-body">80–85% AI GPU market share protected by the CUDA ecosystem. Deep developer integration creates formidable switching costs.</div>
+      </div>
+      <div class="rec-point">
+        <div class="rp-title-sm">Financial resilience</div>
+        <div class="rp-body">Current ratio 3.91×, Cash ratio 1.94×, Debt-to-equity 0.31. Strong liquidity buffers provide resilience against macro volatility.</div>
+      </div>
+      <div class="rec-point">
+        <div class="rp-title-sm">WACC vs FCF margin</div>
+        <div class="rp-body">FCF margin of 44.8% far exceeds FY2026 WACC of 14.35%, confirming NVIDIA generates significant economic value for investors.</div>
+      </div>
+    </div>
+    <div class="rec-risk">
+      <div class="risk-label">Key Risks</div>
+      <div class="risk-body">Export restrictions on semiconductor sales to China could pressure revenue. Intensifying competition from AMD (~5–8% share), Google TPUs, and Broadcom custom ASICs may erode margins over time. However, NVIDIA's technological leadership and CUDA moat provide significant mitigation. Recommend a long-term investment horizon.</div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="footer-left">NVIDIA Financial Analysis — Group 3</div>
+  <div class="footer-right">Business Analysis Project Report &nbsp;·&nbsp; FY2022–FY2026 &nbsp;·&nbsp; NASDAQ: NVDA</div>
+</footer>
+
+<script>
+/* ── CHART DEFAULTS ── */
+Chart.defaults.color = '#888880';
+Chart.defaults.borderColor = 'rgba(255,255,255,0.06)';
+Chart.defaults.font.family = "'DM Mono', monospace";
+Chart.defaults.font.size = 11;
+
+const GREEN = '#00e676';
+const GREEN_DIM = '#00c853';
+const BLUE = '#2979ff';
+const RED = '#ff1744';
+const GOLD = '#ffd740';
+const PURPLE = '#aa00ff';
+
+function hexToRgba(hex, alpha) {
+  const r = parseInt(hex.slice(1,3),16);
+  const g = parseInt(hex.slice(3,5),16);
+  const b = parseInt(hex.slice(5,7),16);
+  return `rgba(${r},${g},${b},${alpha})`;
+}
+
+/* ── TICKER TAPE ── */
+const tickerData = [
+  { label: 'NVDA', val: '$175.64', change: '+1.68%', up: true },
+  { label: 'Revenue FY26', val: '$215.9B', change: '+65% YoY', up: true },
+  { label: 'Net Margin', val: '55.6%', change: 'Exceptional', up: true },
+  { label: 'FCF', val: '$96.7B', change: '44.8% margin', up: true },
+  { label: 'ROE', val: '76.3%', change: 'Industry-leading', up: true },
+  { label: 'Beta', val: '1.90', change: 'High volatility', up: false },
+  { label: 'WACC', val: '14.35%', change: 'FY2026', up: true },
+  { label: 'Cost of Equity', val: '15.22%', change: 'CAPM', up: true },
+  { label: 'EPS', val: '$4.90', change: '+66.7%', up: true },
+  { label: 'Current Ratio', val: '3.91×', change: 'Strong liquidity', up: true },
+  { label: 'D/E Ratio', val: '0.31', change: 'Low leverage', up: true },
+  { label: 'AI GPU Share', val: '80–85%', change: 'Market leader', up: true },
+];
+const ticker = document.getElementById('ticker-inner');
+const allItems = [...tickerData, ...tickerData];
+ticker.innerHTML = allItems.map(t => `
+  <div class="ticker-item">
+    <span class="t-label">${t.label}</span>
+    <span class="t-val">${t.val}</span>
+    <span class="${t.up ? 't-up' : 't-down'}">${t.change}</span>
+  </div>
+`).join('');
+
+/* ── NAV SCROLL ── */
+window.addEventListener('scroll', () => {
+  document.getElementById('main-nav').classList.toggle('scrolled', window.scrollY > 50);
+});
+
+/* ── INTERSECTION OBSERVER ── */
+const fadeObserver = new IntersectionObserver((entries) => {
+  entries.forEach((entry, i) => {
+    if (entry.isIntersecting) {
+      setTimeout(() => entry.target.classList.add('visible'), i * 80);
+    }
+  });
+}, { threshold: 0.08 });
+document.querySelectorAll('.fade-up, .fade-in').forEach(el => fadeObserver.observe(el));
+
+/* ── RATIO BAR ANIMATION ── */
+const barObserver = new IntersectionObserver((entries) => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      entry.target.querySelectorAll('.rr-fill').forEach(fill => {
+        const w = fill.getAttribute('data-width');
+        fill.style.width = w + '%';
+      });
+      barObserver.unobserve(entry.target);
+    }
+  });
+}, { threshold: 0.2 });
+document.querySelectorAll('.ratio-panel').forEach(el => barObserver.observe(el));
+
+/* ── WACC PROGRESS BARS ── */
+const waccBarObserver = new IntersectionObserver((entries) => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      entry.target.querySelectorAll('.wv-fill').forEach(fill => {
+        const w = fill.getAttribute('data-width');
+        fill.style.width = w + '%';
+      });
+      waccBarObserver.unobserve(entry.target);
+    }
+  });
+}, { threshold: 0.2 });
+document.querySelectorAll('.wacc-visual').forEach(el => waccBarObserver.observe(el));
+
+/* ── CHART: REVENUE ── */
+const revenueCtx = document.getElementById('revenueChart').getContext('2d');
+const revenueGrad = revenueCtx.createLinearGradient(0, 0, 0, 260);
+revenueGrad.addColorStop(0, hexToRgba(GREEN, 0.3));
+revenueGrad.addColorStop(1, hexToRgba(GREEN, 0.02));
+
+new Chart(revenueCtx, {
+  type: 'bar',
+  data: {
+    labels: ['FY2022', 'FY2023', 'FY2024', 'FY2025', 'FY2026'],
+    datasets: [{
+      label: 'Revenue ($B)',
+      data: [26.9, 26.97, 60.92, 130.5, 215.9],
+      backgroundColor: [
+        hexToRgba(GREEN, 0.25),
+        hexToRgba(GREEN, 0.25),
+        hexToRgba(GREEN, 0.45),
+        hexToRgba(GREEN, 0.65),
+        GREEN,
+      ],
+      borderColor: [
+        hexToRgba(GREEN, 0.4),
+        hexToRgba(GREEN, 0.4),
+        hexToRgba(GREEN, 0.6),
+        hexToRgba(GREEN, 0.8),
+        GREEN,
+      ],
+      borderWidth: 1,
+      borderRadius: 2,
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        callbacks: {
+          label: ctx => ` $${ctx.parsed.y}B`
+        }
+      }
+    },
+    scales: {
+      x: { grid: { display: false }, ticks: { color: '#555550' } },
+      y: {
+        grid: { color: 'rgba(255,255,255,0.04)' },
+        ticks: { color: '#555550', callback: v => '$' + v + 'B' }
+      }
+    }
+  }
+});
+
+/* ── CHART: NET INCOME ── */
+const niCtx = document.getElementById('netIncomeChart').getContext('2d');
+const niGrad = niCtx.createLinearGradient(0, 0, 0, 260);
+niGrad.addColorStop(0, hexToRgba(BLUE, 0.4));
+niGrad.addColorStop(1, hexToRgba(BLUE, 0.02));
+
+new Chart(niCtx, {
+  type: 'line',
+  data: {
+    labels: ['FY2022', 'FY2023', 'FY2024', 'FY2025', 'FY2026'],
+    datasets: [{
+      label: 'Net Income ($B)',
+      data: [4.33, 4.37, 29.76, 72.88, 120.0],
+      borderColor: BLUE,
+      backgroundColor: niGrad,
+      borderWidth: 2,
+      pointBackgroundColor: BLUE,
+      pointRadius: 4,
+      pointHoverRadius: 6,
+      fill: true,
+      tension: 0.4,
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        callbacks: { label: ctx => ` $${ctx.parsed.y}B` }
+      }
+    },
+    scales: {
+      x: { grid: { display: false }, ticks: { color: '#555550' } },
+      y: {
+        grid: { color: 'rgba(255,255,255,0.04)' },
+        ticks: { color: '#555550', callback: v => '$' + v + 'B' }
+      }
+    }
+  }
+});
+
+/* ── CHART: RADAR ── */
+new Chart(document.getElementById('radarChart').getContext('2d'), {
+  type: 'radar',
+  data: {
+    labels: ['Gross Margin', 'Operating Margin', 'Net Margin', 'ROA', 'ROE', 'FCF Margin'],
+    datasets: [
+      {
+        label: 'NVIDIA FY2026',
+        data: [71.1, 60.4, 55.6, 58.1, 76.3, 44.8],
+        borderColor: GREEN,
+        backgroundColor: hexToRgba(GREEN, 0.12),
+        borderWidth: 2,
+        pointBackgroundColor: GREEN,
+        pointRadius: 4,
+      },
+      {
+        label: 'Semiconductor Avg',
+        data: [45, 22, 18, 12, 20, 15],
+        borderColor: hexToRgba(BLUE, 0.7),
+        backgroundColor: hexToRgba(BLUE, 0.06),
+        borderWidth: 1.5,
+        pointBackgroundColor: BLUE,
+        pointRadius: 3,
+        borderDash: [4, 4],
+      }
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: {
+      legend: {
+        display: true,
+        labels: { color: '#888880', font: { size: 11 }, boxWidth: 12 }
+      }
+    },
+    scales: {
+      r: {
+        min: 0, max: 100,
+        grid: { color: 'rgba(255,255,255,0.06)' },
+        angleLines: { color: 'rgba(255,255,255,0.06)' },
+        pointLabels: { color: '#888880', font: { size: 11 } },
+        ticks: { display: false, stepSize: 25 }
+      }
+    }
+  }
+});
+
+/* ── CHART: FCF ── */
+const fcfCtx = document.getElementById('fcfChart').getContext('2d');
+const fcfGrad = fcfCtx.createLinearGradient(0, 0, 0, 280);
+fcfGrad.addColorStop(0, hexToRgba(GREEN, 0.5));
+fcfGrad.addColorStop(1, hexToRgba(GREEN, 0.02));
+
+new Chart(fcfCtx, {
+  type: 'bar',
+  data: {
+    labels: ['FY2022', 'FY2023', 'FY2024', 'FY2025', 'FY2026'],
+    datasets: [
+      {
+        label: 'FCF ($B)',
+        data: [8.1, 3.8, 27.0, 60.9, 96.7],
+        backgroundColor: [
+          hexToRgba(GREEN, 0.3),
+          hexToRgba(RED, 0.4),
+          hexToRgba(GREEN, 0.5),
+          hexToRgba(GREEN, 0.7),
+          GREEN,
+        ],
+        borderColor: [
+          hexToRgba(GREEN, 0.5),
+          hexToRgba(RED, 0.6),
+          hexToRgba(GREEN, 0.7),
+          hexToRgba(GREEN, 0.85),
+          GREEN,
+        ],
+        borderWidth: 1,
+        borderRadius: 2,
+        yAxisID: 'y',
+      },
+      {
+        label: 'FCF Margin (%)',
+        data: [30.2, 14.1, 44.4, 46.6, 44.8],
+        type: 'line',
+        borderColor: GOLD,
+        backgroundColor: 'transparent',
+        borderWidth: 2,
+        pointBackgroundColor: GOLD,
+        pointRadius: 4,
+        tension: 0.3,
+        yAxisID: 'y2',
+      }
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: {
+      legend: {
+        display: true,
+        labels: { color: '#888880', font: { size: 11 }, boxWidth: 12 }
+      }
+    },
+    scales: {
+      x: { grid: { display: false }, ticks: { color: '#555550' } },
+      y: {
+        grid: { color: 'rgba(255,255,255,0.04)' },
+        ticks: { color: '#555550', callback: v => '$' + v + 'B' },
+        position: 'left',
+      },
+      y2: {
+        grid: { display: false },
+        ticks: { color: hexToRgba(GOLD, 0.7), callback: v => v + '%' },
+        position: 'right',
+        min: 0, max: 60,
+      }
+    }
+  }
+});
+
+/* ── CHART: BETA COMPARISON ── */
+new Chart(document.getElementById('betaChart').getContext('2d'), {
+  type: 'bar',
+  data: {
+    labels: ['NVIDIA', 'AMD', 'Intel', 'Qualcomm', 'Broadcom', 'S&P 500'],
+    datasets: [
+      {
+        label: 'Beta',
+        data: [1.90, 1.75, 0.85, 1.10, 1.05, 1.00],
+        backgroundColor: [GREEN, hexToRgba(GREEN, 0.5), hexToRgba(BLUE, 0.5), hexToRgba(BLUE, 0.5), hexToRgba(BLUE, 0.5), hexToRgba(GOLD, 0.5)],
+        borderColor: [GREEN, hexToRgba(GREEN, 0.7), BLUE, BLUE, BLUE, GOLD],
+        borderWidth: 1, borderRadius: 2,
+        yAxisID: 'y',
+      },
+      {
+        label: 'Cost of Equity (%)',
+        data: [15.22, 14.35, 9.13, 10.58, 10.09, 10.00],
+        type: 'line',
+        borderColor: PURPLE,
+        backgroundColor: 'transparent',
+        borderWidth: 2,
+        pointBackgroundColor: PURPLE,
+        pointRadius: 4,
+        tension: 0.3,
+        yAxisID: 'y2',
+      }
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: {
+      legend: {
+        display: true,
+        labels: { color: '#888880', font: { size: 11 }, boxWidth: 12 }
+      }
+    },
+    scales: {
+      x: { grid: { display: false }, ticks: { color: '#555550' } },
+      y: {
+        grid: { color: 'rgba(255,255,255,0.04)' },
+        ticks: { color: '#555550' },
+        min: 0, max: 2.5,
+        title: { display: true, text: 'Beta', color: '#555550' }
+      },
+      y2: {
+        grid: { display: false },
+        ticks: { color: hexToRgba(PURPLE, 0.7), callback: v => v + '%' },
+        position: 'right',
+        min: 0, max: 20,
+        title: { display: true, text: 'Cost of Equity', color: '#555550' }
+      }
+    }
+  }
+});
+
+/* ── CHART: WACC ── */
+const waccCtx = document.getElementById('waccChart').getContext('2d');
+const waccGrad = waccCtx.createLinearGradient(0, 0, 0, 240);
+waccGrad.addColorStop(0, hexToRgba(GREEN, 0.3));
+waccGrad.addColorStop(1, hexToRgba(GREEN, 0.02));
+
+new Chart(waccCtx, {
+  type: 'line',
+  data: {
+    labels: ['FY2022', 'FY2023', 'FY2024', 'FY2025', 'FY2026'],
+    datasets: [{
+      label: 'WACC (%)',
+      data: [11.18, 10.68, 12.58, 13.76, 14.35],
+      borderColor: GREEN,
+      backgroundColor: waccGrad,
+      borderWidth: 2.5,
+      pointBackgroundColor: GREEN,
+      pointRadius: 5,
+      pointHoverRadius: 7,
+      fill: true,
+      tension: 0.35,
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: {
+      legend: { display: false },
+      tooltip: { callbacks: { label: ctx => ` ${ctx.parsed.y}%` } }
+    },
+    scales: {
+      x: { grid: { display: false }, ticks: { color: '#555550' } },
+      y: {
+        grid: { color: 'rgba(255,255,255,0.04)' },
+        ticks: { color: '#555550', callback: v => v + '%' },
+        min: 9, max: 16,
+      }
+    }
+  }
+});
+
+/* ── CHART: CAPITAL STRUCTURE ── */
+new Chart(document.getElementById('capitalChart').getContext('2d'), {
+  type: 'bar',
+  data: {
+    labels: ['FY2022', 'FY2023', 'FY2024', 'FY2025', 'FY2026'],
+    datasets: [
+      {
+        label: 'Equity Weight (%)',
+        data: [69.5, 65.1, 79.9, 88.8, 93.4],
+        backgroundColor: hexToRgba(GREEN, 0.6),
+        borderColor: GREEN,
+        borderWidth: 1,
+        borderRadius: 2,
+      },
+      {
+        label: 'Debt Weight (%)',
+        data: [30.5, 34.9, 20.1, 11.2, 6.6],
+        backgroundColor: hexToRgba(BLUE, 0.5),
+        borderColor: BLUE,
+        borderWidth: 1,
+        borderRadius: 2,
+      }
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: {
+      legend: {
+        display: true,
+        labels: { color: '#888880', font: { size: 11 }, boxWidth: 12 }
+      }
+    },
+    scales: {
+      x: { stacked: true, grid: { display: false }, ticks: { color: '#555550' } },
+      y: {
+        stacked: true,
+        grid: { color: 'rgba(255,255,255,0.04)' },
+        ticks: { color: '#555550', callback: v => v + '%' },
+        max: 100,
+      }
+    }
+  }
+});
+
+/* ── CHART: FORECAST ── */
+// Generate approximate Monte Carlo mean path and Prophet path
+const days = Array.from({length: 31}, (_, i) => i);
+const labels = days.map(d => d === 0 ? 'Day 0\n(Mar 23)' : d === 30 ? 'Day 30\n(Apr 22)' : `Day ${d}`);
+const start = 175.64;
+
+// Monte Carlo mean path (linear interpolation to 178.58)
+const mcMean = days.map(d => start + (178.58 - start) * d / 30);
+// Monte Carlo 95th pct
+const mc95 = days.map(d => start + (239.08 - start) * d / 30);
+// Monte Carlo 5th pct
+const mc5 = days.map(d => start + (130.04 - start) * d / 30);
+// Prophet forecast
+const prophet = days.map(d => start + (160.54 - start) * d / 30);
+// Prophet upper
+const prophetUp = days.map(d => start + (175.88 - start) * d / 30);
+// Prophet lower
+const prophetLow = days.map(d => start + (145.76 - start) * d / 30);
+
+new Chart(document.getElementById('forecastChart').getContext('2d'), {
+  type: 'line',
+  data: {
+    labels: days.map(d => `Day ${d}`),
+    datasets: [
+      {
+        label: 'MC Mean',
+        data: mcMean,
+        borderColor: GREEN,
+        backgroundColor: 'transparent',
+        borderWidth: 2,
+        pointRadius: 0,
+        tension: 0.2,
+      },
+      {
+        label: 'MC 95th pct',
+        data: mc95,
+        borderColor: hexToRgba(GREEN, 0.3),
+        backgroundColor: hexToRgba(GREEN, 0.05),
+        borderWidth: 1,
+        borderDash: [4, 4],
+        pointRadius: 0,
+        tension: 0.2,
+        fill: '+1',
+      },
+      {
+        label: 'MC 5th pct',
+        data: mc5,
+        borderColor: hexToRgba(RED, 0.3),
+        backgroundColor: 'transparent',
+        borderWidth: 1,
+        borderDash: [4, 4],
+        pointRadius: 0,
+        tension: 0.2,
+      },
+      {
+        label: 'Prophet Forecast',
+        data: prophet,
+        borderColor: GOLD,
+        backgroundColor: 'transparent',
+        borderWidth: 2,
+        pointRadius: 0,
+        tension: 0.2,
+      },
+      {
+        label: 'Prophet Upper CI',
+        data: prophetUp,
+        borderColor: hexToRgba(GOLD, 0.25),
+        backgroundColor: hexToRgba(GOLD, 0.05),
+        borderWidth: 1,
+        borderDash: [3, 3],
+        pointRadius: 0,
+        fill: '+1',
+      },
+      {
+        label: 'Prophet Lower CI',
+        data: prophetLow,
+        borderColor: hexToRgba(GOLD, 0.25),
+        backgroundColor: 'transparent',
+        borderWidth: 1,
+        borderDash: [3, 3],
+        pointRadius: 0,
+      },
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    interaction: { mode: 'index', intersect: false },
+    plugins: {
+      legend: {
+        display: true,
+        labels: { color: '#888880', font: { size: 11 }, boxWidth: 12, filter: (item) => !item.text.includes('CI') && !item.text.includes('pct') }
+      },
+      tooltip: {
+        callbacks: {
+          label: ctx => ` ${ctx.dataset.label}: $${ctx.parsed.y.toFixed(2)}`
+        }
+      }
+    },
+    scales: {
+      x: {
+        grid: { display: false },
+        ticks: {
+          color: '#555550',
+          maxTicksLimit: 7,
+          callback: (val, idx) => idx % 5 === 0 ? `Day ${idx}` : ''
+        }
+      },
+      y: {
+        grid: { color: 'rgba(255,255,255,0.04)' },
+        ticks: { color: '#555550', callback: v => '$' + v.toFixed(0) },
+        min: 110, max: 260,
+      }
+    }
+  }
+});
+</script>
+</body>
+</html>
